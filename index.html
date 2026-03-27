@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dumbuk Arena V4.7: Europe-West1 Forced</title>
+    <!-- React & Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
+        import { getDatabase, ref, set, onValue, update, get, remove } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCzxDmxvvlwDvufZH4fOOZ0Vp4GxrClFtg",
+            authDomain: "dumbukgame.firebaseapp.com",
+            projectId: "dumbukgame",
+            storageBucket: "dumbukgame.firebasestorage.app",
+            messagingSenderId: "763022447569",
+            appId: "1:763022447569:web:a47eefca7c290bf31646f0",
+            measurementId: "G-F2WBY64PD3",
+            databaseURL: "https://dumbukgame-default-rtdb.europe-west1.firebasedatabase.app"
+        };
+
+        try {
+            const app = initializeApp(firebaseConfig);
+            // CRITICAL: Passing databaseURL EXPLICITLY to getDatabase()
+            const db = getDatabase(app, firebaseConfig.databaseURL);
+            window.FirebaseAPI = { db, ref, set, onValue, update, get, remove };
+            window.__firebaseReady = true;
+            console.log("Firebase initialized for Europe-West1");
+            window.dispatchEvent(new Event('firebase-ready'));
+        } catch (e) { console.error("Firebase init error:", e); }
+    </script>
+
+    <style>
+        :root {
+            --bg-dark: #0a0a0c;
+            --accent-gold: #FFD700;
+            --accent-red: #ff4757;
+            --glass: rgba(255, 255, 255, 0.05);
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;900&display=swap');
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            background: var(--bg-dark);
+            color: white;
+            font-family: 'Outfit', sans-serif;
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        #root {
+            height: 100%;
+            width: 100%;
+        }
+
+        .game-app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+        .v-tag {
+            position: fixed;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.6rem;
+            color: rgba(255, 255, 255, 0.2);
+            z-index: 2000;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .lobby-overlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 50% 10%, #1e1e35 0%, #0a0a0c 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 15px;
+        }
+
+        .lobby-box {
+            background: rgba(25, 25, 40, 0.98);
+            backdrop-filter: blur(25px);
+            padding: 35px;
+            border-radius: 40px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            width: 100%;
+            max-width: 580px;
+            box-shadow: 0 50px 100px rgba(0, 0, 0, 0.8);
+            max-height: 98vh;
+            overflow-y: auto;
+        }
+
+        .room-list-item {
+            background: var(--glass);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 12px;
+            padding: 22px;
+            border-radius: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+
+        .room-list-item:hover {
+            background: rgba(255, 215, 0, 0.12);
+            border-color: var(--accent-gold);
+            transform: scale(1.02);
+        }
+
+        .input-std {
+            width: 100%;
+            padding: 18px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid #333;
+            color: white;
+            border-radius: 18px;
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+            font-family: inherit;
+        }
+
+        .char-scroll {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding: 15px 5px;
+            scrollbar-width: none;
+        }
+
+        .char-scroll::-webkit-scrollbar {
+            display: none;
+        }
+
+        .password-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .password-modal-box {
+            background: rgba(20, 20, 35, 0.98);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 32px;
+            padding: 40px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.9);
+        }
+
+        .btn {
+            background: var(--accent-gold);
+            color: black;
+            border: none;
+            padding: 20px;
+            border-radius: 22px;
+            font-weight: 900;
+            cursor: pointer;
+            font-size: 1.15rem;
+            text-transform: uppercase;
+            width: 100%;
+            margin-bottom: 12px;
+            transition: 0.3s;
+            box-shadow: 0 6px 0 #b39700;
+        }
+
+        .btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 3px 0 #b39700;
+        }
+
+        .btn-second {
+            background: #222;
+            color: white;
+            border: 1px solid #444;
+            box-shadow: 0 6px 0 #111;
+        }
+
+        .play-area {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle, #1a1a35 0%, #0a0a0c 100%);
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .the-table {
+            width: min(780px, 92vw);
+            height: min(420px, 50vh);
+            background: linear-gradient(135deg, #1e4d3b 0%, #152920 100%);
+            border-radius: 220px;
+            border: 12px solid #2a2a4a;
+            position: absolute;
+            top: 45%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.7), 0 40px 80px rgba(0, 0, 0, 0.9);
+            z-index: 2;
+        }
+
+        .table-center-text {
+            color: rgba(0, 0, 0, 0.35);
+            font-size: clamp(2.5rem, 10vw, 5.5rem);
+            font-weight: 900;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            letter-spacing: clamp(0.5rem, 3vw, 2rem);
+            text-shadow:
+                0 2px 0 rgba(255, 255, 255, 0.08),
+                0 -1px 0 rgba(0, 0, 0, 0.6),
+                0 0 30px rgba(0, 0, 0, 0.3);
+            user-select: none;
+        }
+
+        .players-circle {
+            position: absolute;
+            top: 45%;
+            left: 50%;
+            width: min(940px, 98vw);
+            height: min(600px, 70vh);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .player-spot {
+            position: absolute;
+            width: min(130px, 30vw);
+            text-align: center;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            background: rgba(12, 12, 20, 0.96);
+            padding: 12px;
+            border-radius: 28px;
+            border: 2px solid #333;
+            transition: all 0.4s ease;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+        }
+
+        .active-reveal {
+            border-color: var(--accent-gold);
+            box-shadow: 0 0 50px var(--accent-gold);
+            transform: translate(-50%, -50%) scale(1.18);
+            z-index: 100;
+        }
+
+        .player-stunned {
+            filter: grayscale(0.8) sepia(0.5) hue-rotate(180deg);
+            opacity: 0.7;
+        }
+
+        .stun-icon {
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            font-size: 2.5rem;
+            z-index: 20;
+            animation: timerPulse 0.5s ease-in-out infinite;
+        }
+
+        .stunned-overlay-text {
+            position: absolute;
+            top: 70%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--accent-red);
+            font-weight: 900;
+            font-size: 1.5rem;
+            text-align: center;
+            text-shadow: 0 0 20px rgba(255, 71, 87, 0.4);
+            z-index: 1500;
+            pointer-events: none;
+            letter-spacing: 2px;
+        }
+
+        .profile-pic {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            background: #111;
+            border: 2px solid #555;
+            margin: 0 auto 8px auto;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .profile-pic img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .hp-bar {
+            height: 10px;
+            background: #000;
+            border-radius: 6px;
+            margin-top: 8px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid #222;
+        }
+
+        .hp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4757, #ff6b81);
+            transition: width 0.5s ease;
+        }
+
+        .shield-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background: #00BFFF;
+            transition: width 0.4s;
+            opacity: 0.9;
+        }
+
+        .played-card {
+            width: 68px;
+            height: 96px;
+            background: linear-gradient(160deg, #1e1e32 0%, #111119 100%);
+            border: 2px solid rgba(255, 255, 255, 0.12);
+            border-top: 3px solid var(--pc-color, #FFD700);
+            border-radius: 12px;
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            overflow: hidden;
+            transition: box-shadow 0.3s, transform 0.3s;
+        }
+
+        .played-card.active-reveal {
+            box-shadow: 0 0 40px var(--pc-color, #FFD700), 0 15px 40px rgba(0, 0, 0, 0.9) !important;
+        }
+
+        .played-card-inner {
+            text-align: center;
+            padding: 6px;
+            width: 100%;
+        }
+
+        .played-card-icon {
+            font-size: 1.2rem;
+        }
+
+        .played-card-name {
+            font-size: 0.42rem;
+            font-weight: 900;
+            color: #fff;
+            margin-top: 2px;
+            line-height: 1.2;
+        }
+
+        .played-card-val {
+            font-size: 1rem;
+            font-weight: 900;
+            color: var(--pc-color, #FFD700);
+            text-shadow: 0 0 8px var(--pc-color, #FFD700);
+            margin-top: 2px;
+        }
+
+        .locked-card-icon {
+            font-size: 1.4rem;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8));
+        }
+
+        .status-icons { position: absolute; top: -20px; right: -20px; display: flex; flex-direction: column; gap: 4px; pointer-events: none; z-index: 20; }
+        .status-ico { background: rgba(0,0,0,0.8); border: 1px solid rgba(255,215,0,0.3); padding: 2px 6px; border-radius: 8px; font-size: 0.6rem; color: #fff; font-weight: 900; backdrop-filter: blur(5px); animation: statusIn 0.3s ease-out; }
+        @keyframes statusIn { from { opacity: 0; transform: scale(0.5) translateX(20px); } to { opacity: 1; transform: scale(1) translateX(0); } }
+
+        .winner-overlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(30, 20, 0, 0.97) 0%, rgba(0, 0, 0, 0.98) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5000;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        @keyframes winnerPulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                text-shadow: 0 0 40px gold;
+            }
+
+            50% {
+                transform: scale(1.06);
+                text-shadow: 0 0 80px gold, 0 0 120px rgba(255, 215, 0, 0.4);
+            }
+        }
+
+        .hand-container {
+            height: 210px;
+            background: #0a0a10;
+            border-top: 4px solid #1a1a2a;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            z-index: 200;
+            flex-shrink: 0;
+            overflow: visible;
+            position: relative;
+        }
+
+        .hand-inner {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            overflow-y: visible;
+            padding: 65px 20px 12px 20px;
+            scrollbar-width: none;
+            align-items: flex-end;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .hand-inner::-webkit-scrollbar {
+            display: none;
+        }
+
+        .action-card {
+            width: 112px;
+            height: 165px;
+            background: linear-gradient(160deg, #1e1e32 0%, #111119 100%);
+            border: 2px solid rgba(255, 255, 255, 0.08);
+            border-top: 3px solid var(--type-color);
+            border-radius: 18px;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            transition: 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            user-select: none;
+            position: relative;
+            flex-shrink: 0;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+
+        .action-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 48px;
+            background: linear-gradient(180deg, rgba(var(--type-rgb), 0.18) 0%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .action-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 16px;
+            background: radial-gradient(circle at 50% 0%, var(--type-color), transparent 65%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .action-card:hover:not(.disabled)::after {
+            opacity: 0.12;
+        }
+
+        .action-card:hover:not(.disabled) {
+            transform: translateY(-62px) scale(1.1);
+            border-color: var(--type-color);
+            border-top-color: var(--type-color);
+            z-index: 50;
+            box-shadow: 0 35px 70px rgba(0, 0, 0, 0.95), 0 0 25px var(--type-color);
+        }
+
+        .action-card.disabled {
+            opacity: 0.18;
+            transform: scale(0.88);
+            cursor: not-allowed;
+            filter: grayscale(0.4);
+        }
+
+        .card-inner {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            padding: 10px;
+            height: 100%;
+        }
+
+        .card-val {
+            text-align: right;
+            font-weight: 900;
+            font-size: 2rem;
+            color: var(--type-color);
+            margin-top: auto;
+        }
+
+
+        .lobby-players {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 14px;
+            margin: 25px 0;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 28px;
+            border: 2px dashed rgba(255, 215, 0, 0.1);
+        }
+
+        .player-badge {
+            padding: 10px 22px;
+            background: #1a1a26;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid #444;
+            font-size: 0.95rem;
+            font-weight: 900;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .player-badge img {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid gold;
+        }
+
+        .floating-text {
+            position: absolute;
+            top: -70px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-weight: 900;
+            font-size: 4rem;
+            animation: floatUp 1.3s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+            pointer-events: none;
+            z-index: 200;
+            text-shadow: 0 0 30px black;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 0;
+                transform: translateY(50px) scale(0.5);
+            }
+
+            30% {
+                opacity: 1;
+                transform: translateY(0) scale(1.8);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(-150px) scale(1.2);
+            }
+        }
+
+        .blink-text {
+            animation: blink 1.2s infinite;
+        }
+
+        @keyframes blink {
+            0% {
+                opacity: 0.3;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0.3;
+            }
+        }
+
+        @keyframes timerPulse {
+
+            0%,
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+
+            50% {
+                transform: translate(-50%, -50%) scale(1.14);
+            }
+        }
+
+        @keyframes dmgFlash {
+            0% {
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+                border-color: #333;
+            }
+
+            25% {
+                box-shadow: 0 0 50px 10px rgba(255, 71, 87, 0.9);
+                border-color: #ff4757;
+            }
+
+            100% {
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+                border-color: #333;
+            }
+        }
+
+        @keyframes healFlash {
+            0% {
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+                border-color: #333;
+            }
+
+            25% {
+                box-shadow: 0 0 50px 10px rgba(46, 213, 115, 0.9);
+                border-color: #2ed573;
+            }
+
+            100% {
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+                border-color: #333;
+            }
+        }
+
+        .spot-dmg {
+            animation: dmgFlash 0.9s ease-out forwards !important;
+        }
+
+        .spot-heal {
+            animation: healFlash 0.9s ease-out forwards !important;
+        }
+
+        .hp-numbers {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.48rem;
+            font-weight: 900;
+            margin-top: 3px;
+            padding: 0 2px;
+            min-height: 10px;
+        }
+
+        .card-val {
+            text-align: right;
+            font-weight: 900;
+            font-size: 2rem;
+            color: var(--type-color);
+            margin-top: auto;
+            text-shadow: 0 0 10px var(--type-color);
+        }
+
+        .card-type-icon {
+            font-size: 1.5rem;
+            filter: drop-shadow(0 0 6px var(--type-color));
+        }
+
+        .card-type-label {
+            font-size: 0.46rem;
+            font-weight: 900;
+            color: var(--type-color);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            opacity: 0.85;
+        }
+
+        .card-name {
+            font-size: 0.72rem;
+            font-weight: 900;
+            line-height: 1.2;
+            color: #fff;
+        }
+
+        .card-desc {
+            font-size: 0.52rem;
+            color: #888;
+            line-height: 1.3;
+            flex-grow: 1;
+        }
+
+        @media (max-width: 600px) {
+            .battle-log {
+                width: 160px !important;
+                font-size: 0.72rem !important;
+                padding: 12px !important;
+                right: 8px !important;
+                top: 8px !important;
+            }
+
+            .hand-container {
+                height: 175px;
+            }
+
+            .hand-inner {
+                padding: 55px 10px 10px 10px;
+                gap: 7px;
+            }
+
+            .action-card {
+                width: 86px;
+                height: 130px;
+                padding: 8px;
+            }
+
+            .card-val {
+                font-size: 1.4rem !important;
+            }
+
+            .player-spot {
+                width: min(95px, 26vw) !important;
+                padding: 8px !important;
+                border-radius: 18px !important;
+            }
+
+            .profile-pic {
+                width: 38px !important;
+                height: 38px !important;
+            }
+
+            .played-card {
+                width: 52px !important;
+                height: 72px !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="v-tag">Dumbuk Arena V4.7 | Europe-West1 Force</div>
+    <div id="root">
+        <div class="lobby-overlay">
+            <div class="lobby-box">
+                <h2 class="blink-text">SUNUCUYA BAĞLANILIYOR...</h2>
+                <p style="opacity:0.5; font-size:0.8rem">Firebase Europe-West1 sync...</p>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+        const REPO_ROOT = "dumbuk_arena_v4";
+        const REPO_ROOMS = `${REPO_ROOT}/rooms`;
+
+        const KARAKTERLER = {
+            HASAN: { id: 'HASAN', adı: 'Hasan', logo: 'public/logo/hasan.png' },
+            SEMIH: { id: 'SEMIH', adı: 'Semih', logo: 'public/logo/semih.png' },
+            BARIS: { id: 'BARIS', adı: 'Barış', logo: 'public/logo/barış.png' },
+            EREN: { id: 'EREN', adı: 'Eren', logo: 'public/logo/eren.png' },
+            ERKAN: { id: 'ERKAN', adı: 'Erkan', logo: 'public/logo/erkan.png' },
+            MELIH: { id: 'MELIH', adı: 'Melih', logo: 'public/logo/Gemini_Generated_Image_ecicu4ecicu4ecic-removebg-preview.png' }
+        };
+
+        const C = '#FF4500', K = '#4169E1', H = '#00CC66', T = '#9B59B6';
+        const CARD_DB = [
+          // SALDIRI (50 unique)
+          {id:'s01',type:'SALDIRI',adı:'Kör Atış',desc:'Rastgele rakibe 20 hasar.',color:C,deger:20,tgt:'RANDOM'},
+          {id:'s02',type:'SALDIRI',adı:'Sağ Kroşe',desc:'Sağındakine 28 hasar.',color:C,deger:28,tgt:'RIGHT'},
+          {id:'s03',type:'SALDIRI',adı:'Sol Kroşe',desc:'Solundakine 28 hasar.',color:C,deger:28,tgt:'LEFT'},
+          {id:'s04',type:'SALDIRI',adı:'İntikam',desc:'Senden önce oynayan rakibe 40 hasar.',color:C,deger:40,tgt:'PREV'},
+          {id:'s05',type:'SALDIRI',adı:'Sniper',desc:'En az canlı rakibe 38 hasar.',color:C,deger:38,tgt:'WEAKEST'},
+          {id:'s06',type:'SALDIRI',adı:'Fırtına',desc:'Tüm rakiplere 12 hasar.',color:C,deger:12,tgt:'ALL'},
+          {id:'s07',type:'SALDIRI',adı:'Berserker',desc:'Sağına 55 hasar; kendine 12 hasar.',color:C,deger:55,tgt:'RIGHT',selfDmg:12},
+          {id:'s08',type:'SALDIRI',adı:'Zırh Delici',desc:'Sağına 35 hasar; kalkanı deler.',color:C,deger:35,tgt:'RIGHT',pierce:true},
+          {id:'s09',type:'SALDIRI',adı:'Çift Yumruk',desc:'Sağına 2x18 hasar.',color:C,deger:18,tgt:'RIGHT',hits:2},
+          {id:'s10',type:'SALDIRI',adı:'Lanse',desc:'En çok canlı rakibe 45 hasar.',color:C,deger:45,tgt:'STRONGEST'},
+          {id:'s11',type:'SALDIRI',adı:'Tsunami',desc:'Sağa ve sola 22 hasar.',color:C,deger:22,tgt:'BOTH'},
+          {id:'s12',type:'SALDIRI',adı:'Gizli Bıçak',desc:'Solundakine 38 hasar; kalkanı deler.',color:C,deger:38,tgt:'LEFT',pierce:true},
+          {id:'s13',type:'SALDIRI',adı:'Bombalama',desc:'Tüm rakiplere 10 hasar; kalkanı deler.',color:C,deger:10,tgt:'ALL',pierce:true},
+          {id:'s14',type:'SALDIRI',adı:'Güçlü Darbe',desc:'Sağındakine 60 hasar.',color:C,deger:60,tgt:'RIGHT'},
+          {id:'s15',type:'SALDIRI',adı:'El Bombası',desc:'Herkese 15 hasar (kendin dahil).',color:C,deger:15,tgt:'ALL_SELF'},
+          {id:'s16',type:'SALDIRI',adı:'Kama',desc:'En az canlı rakibe 50 hasar.',color:C,deger:50,tgt:'WEAKEST'},
+          {id:'s17',type:'SALDIRI',adı:'Savaş Çığlığı',desc:'Tüm rakiplere 10 hasar + kendi +15 kalkan.',color:C,deger:10,tgt:'ALL',bonusShield:15},
+          {id:'s18',type:'SALDIRI',adı:'Tetikçi',desc:'Solundaki rakibe 42 hasar.',color:C,deger:42,tgt:'LEFT'},
+          {id:'s19',type:'SALDIRI',adı:'Ölüm Darbesi',desc:'En az canlı rakibe 65 hasar.',color:C,deger:65,tgt:'WEAKEST'},
+          {id:'s20',type:'SALDIRI',adı:'Kangren',desc:'Sağına 25 hasar; kalkanı deler.',color:C,deger:25,tgt:'RIGHT',pierce:true},
+          {id:'s21',type:'SALDIRI',adı:'Ejder Nefesi',desc:'Tüm rakiplere 20 hasar; kalkanı deler.',color:C,deger:20,tgt:'ALL',pierce:true},
+          {id:'s22',type:'SALDIRI',adı:'Kraliyet Darbesi',desc:'Sağına 45; soluna 25 hasar.',color:C,deger:45,tgt:'RIGHT',also_left:25},
+          {id:'s23',type:'SALDIRI',adı:'Son Darbe',desc:'Hedefin canlısı 30 altındaysa 2x hasar.',color:C,deger:30,tgt:'WEAKEST',execBonus:true},
+          {id:'s24',type:'SALDIRI',adı:'Çılgın Saldırı',desc:'Rastgele 30-50 arası hasar.',color:C,deger:40,tgt:'RANDOM'},
+          {id:'s25',type:'SALDIRI',adı:'Şimşek',desc:'3 rastgele rakibe 18 hasar.',color:C,deger:18,tgt:'RANDOM3'},
+          {id:'s26',type:'SALDIRI',adı:'Balista',desc:'Tüm rakiplere 40 hasar.',color:C,deger:40,tgt:'ALL'},
+          {id:'s27',type:'SALDIRI',adı:'Katapult',desc:'Rastgele birine 55 hasar.',color:C,deger:55,tgt:'RANDOM'},
+          {id:'s28',type:'SALDIRI',adı:'Hançer',desc:'Sağına 3x12 hasar.',color:C,deger:12,tgt:'RIGHT',hits:3},
+          {id:'s29',type:'SALDIRI',adı:'Alevli Ok',desc:'Soluna 35 hasar; kalkan deler.',color:C,deger:35,tgt:'LEFT',pierce:true},
+          {id:'s30',type:'SALDIRI',adı:'Gürz',desc:'Sağına 45 hasar.',color:C,deger:45,tgt:'RIGHT'},
+          {id:'s31',type:'SALDIRI',adı:'Mızrak Yağmuru',desc:'Tüm rakiplere 15 hasar.',color:C,deger:15,tgt:'ALL'},
+          {id:'s32',type:'SALDIRI',adı:'Vampir Isırığı',desc:'Sağından 20 can çal.',color:C,deger:20,tgt:'RIGHT',vampRight:true},
+          {id:'s33',type:'SALDIRI',adı:'Kılıç Dansı',desc:'Sağa ve Sola 30 hasar.',color:C,deger:30,tgt:'BOTH'},
+          {id:'s34',type:'SALDIRI',adı:'Gök Gürültüsü',desc:'En çok canlıya 50 hasar.',color:C,deger:50,tgt:'STRONGEST'},
+          {id:'s35',type:'SALDIRI',adı:'Gölge Darbesi',desc:'Rastgele birine 33 hasar; kalkan deler.',color:C,deger:33,tgt:'RANDOM',pierce:true},
+          {id:'s36',type:'SALDIRI',adı:'Yıkım',desc:'Sağındakine 70 hasar.',color:C,deger:70,tgt:'RIGHT'},
+          {id:'s37',type:'SALDIRI',adı:'Buz Oku',desc:'Solundakine 25 hasar + sersemletme.',color:C,deger:25,tgt:'LEFT',spec:'STUN'},
+          {id:'s38',type:'SALDIRI',adı:'Zehirli İğne',desc:'Senden sonrakine 40 hasar; kalkan deler.',color:C,deger:40,tgt:'NEXT',pierce:true},
+          {id:'s39',type:'SALDIRI',adı:'Yıldız Patlaması',desc:'Tüm rakiplere 18 hasar.',color:C,deger:18,tgt:'ALL'},
+          {id:'s40',type:'SALDIRI',adı:'Büyük Balta',desc:'Sağına 50 hasar; sola 15 hasar.',color:C,deger:50,tgt:'RIGHT',also_left:15},
+          {id:'s41',type:'SALDIRI',adı:'Kutsal Kılıç',desc:'Sağına 40 hasar; kendine +10 can.',color:C,deger:40,tgt:'RIGHT',bonusHp:10},
+          {id:'s42',type:'SALDIRI',adı:'Kaos Oku',desc:'Herhangi birine 35 hasar.',color:C,deger:35,tgt:'RANDOM'},
+          {id:'s43',type:'SALDIRI',adı:'Top Atışı',desc:'Sağına 55 hasar; kalkanı yarılar.',color:C,deger:55,tgt:'RIGHT',spec:'HALF_SHIELDS'},
+          {id:'s44',type:'SALDIRI',adı:'Çekiç',desc:'Solundakine 45 hasar; kalkanı sıfırla.',color:C,deger:45,tgt:'LEFT',spec:'SHIELD_BREAK'},
+          {id:'s45',type:'SALDIRI',adı:'Hava Saldırısı',desc:'Tüm rakiplere 25 hasar.',color:C,deger:25,tgt:'ALL'},
+          {id:'s46',type:'SALDIRI',adı:'Asma Kilit',desc:'Sağındakine 20 hasar + sersemletme.',color:C,deger:20,tgt:'RIGHT',spec:'STUN'},
+          {id:'s47',type:'SALDIRI',adı:'Şeytani Ayin',desc:'Tüm rakiplerden 15 can çal.',color:C,deger:15,tgt:'ALL',spec:'STEAL_ALL'},
+          {id:'s48',type:'SALDIRI',adı:'Meteor',desc:'Rastgele rakibe 80 hasar.',color:C,deger:80,tgt:'RANDOM'},
+          {id:'s49',type:'SALDIRI',adı:'Kılıç Ustası',desc:'Sağına 4x10 hasar.',color:C,deger:10,tgt:'RIGHT',hits:4},
+          {id:'s50',type:'SALDIRI',adı:'Kıyamet',desc:'Herkese 60 hasar (sen dahil).',color:C,deger:60,tgt:'ALL_SELF'},
+        // KALKAN (50 unique)
+        {id:'k01',type:'KALKAN',adı:'Bariyer',desc:'20 kalkan.',color:K,deger:20},
+        {id:'k02',type:'KALKAN',adı:'Çelik Zırh',desc:'35 kalkan.',color:K,deger:35},
+        {id:'k03',type:'KALKAN',adı:'Demir Kalkan',desc:'15 kalkan + 10 can.',color:K,deger:15,bonusHp:10},
+        {id:'k04',type:'KALKAN',adı:'Ayna',desc:'30 kalkan + %50 hasarı yansıt.',color:K,deger:30,reflect:0.5},
+        {id:'k05',type:'KALKAN',adı:'Dikenli Zırh',desc:'25 kalkan + vuran 15 hasar alır.',color:K,deger:25,thorns:15},
+        {id:'k06',type:'KALKAN',adı:'Büyük Kalkan',desc:'50 kalkan.',color:K,deger:50},
+        {id:'k07',type:'KALKAN',adı:'Hava Bariyeri',desc:'20 kalkan + kalkan delmeyi engeller.',color:K,deger:20,antiPierce:true},
+        {id:'k08',type:'KALKAN',adı:'Grup Koruması',desc:'Kendine 20, sağındakine 15 kalkan.',color:K,deger:20,giftShield:15,giftTgt:'RIGHT'},
+        {id:'k09',type:'KALKAN',adı:'Şanslı Kalkan',desc:'1-60 arası rastgele kalkan.',color:K,deger:30,random_range:[1,60]},
+        {id:'k10',type:'KALKAN',adı:'Enerji Alanı',desc:'Tüm arkadaşlara 15 kalkan (öldüğünde).',color:K,deger:15,deathRattleShield:15},
+        {id:'k11',type:'KALKAN',adı:'Magma Zırhı',desc:'30 kalkan + vuran 20 hasar alır.',color:K,deger:30,thorns:20},
+        {id:'k12',type:'KALKAN',adı:'Buz Kabuğu',desc:'40 kalkan + vuranı sersemletme şansı.',color:K,deger:40,freezeChance:0.3},
+        {id:'k13',type:'KALKAN',adı:'Kutsal Aura',desc:'25 kalkan + her tur +5 can.',color:K,deger:25,regen:5},
+        {id:'k14',type:'KALKAN',adı:'Sarsılmaz',desc:'60 kalkan.',color:K,deger:60},
+        {id:'k15',type:'KALKAN',adı:'Rüzgar Gülü',desc:'20 kalkan + bir sonraki atağı blokla.',color:K,deger:20,blockNext:true},
+        {id:'k16',type:'KALKAN',adı:'Elmas Zırh',desc:'80 kalkan.',color:K,deger:80},
+        {id:'k17',type:'KALKAN',adı:'Sis Perdesi',desc:'15 kalkan + %30 kaçınma şansı.',color:K,deger:15,evasion:0.3},
+        {id:'k18',type:'KALKAN',adı:'Reflektör',desc:'20 kalkan + hasarın tamamını yansıt.',color:K,deger:20,reflect:1.0},
+        {id:'k19',type:'KALKAN',adı:'Absorbe',desc:'Alınan hasarı cana dönüştür (max 30).',color:K,deger:0,absorb:30},
+        {id:'k20',type:'KALKAN',adı:'Plazma Kalkanı',desc:'45 kalkan.',color:K,deger:45},
+        {id:'k21',type:'KALKAN',adı:'Antik Kalkan',desc:'30 kalkan + 20 can.',color:K,deger:30,bonusHp:20},
+        {id:'k22',type:'KALKAN',adı:'Kuvvet Alanı',desc:'Herkese 10 kalkan (sen dahil).',color:K,deger:10,tgt:'ALL_FRIENDS'},
+        {id:'k23',type:'KALKAN',adı:'Şok Kalkanı',desc:'25 kalkan + vuran sersemler.',color:K,deger:25,spec:'THORN_STUN'},
+        {id:'k24',type:'KALKAN',adı:'Ejder Derisi',desc:'55 kalkan.',color:K,deger:55},
+        {id:'k25',type:'KALKAN',adı:'Mıknatıs',desc:'Sağındakinin hasarını üstlen (1 tur).',color:K,deger:40,spec:'TAUNT'},
+        {id:'k26',type:'KALKAN',adı:'Güneş Kalkanı',desc:'30 kalkan + vuranı kör et.',color:K,deger:30,spec:'THORN_BLIND'},
+        {id:'k27',type:'KALKAN',adı:'Ayışığı',desc:'25 kalkan + gece can yenileme.',color:K,deger:25,regen:10},
+        {id:'k28',type:'KALKAN',adı:'Siber Kalkan',desc:'100 kalkan.',color:K,deger:100},
+        {id:'k29',type:'KALKAN',adı:'Nanobotlar',desc:'10 kalkan + her tur +15 kalkan.',color:K,deger:10,shieldRegen:15},
+        {id:'k30',type:'KALKAN',adı:'Granit',desc:'70 kalkan.',color:K,deger:70},
+        {id:'k31',type:'KALKAN',adı:'Aegis',desc:'Ölümcül hasarı engelle (1 kez).',color:K,deger:0,spec:'LIFE_SAVE'},
+        {id:'k32',type:'KALKAN',adı:'Geri Teptirme',desc:'20 kalkan + vuranı geri it.',color:K,deger:20,spec:'KNOCKBACK'},
+        {id:'k33',type:'KALKAN',adı:'Büyü Emici',desc:'Özel etkileri engelle.',color:K,deger:30,spec:'ANTI_SPECIAL'},
+        {id:'k34',type:'KALKAN',adı:'Savaş Boyası',desc:'15 kalkan + 15 hasar artışı.',color:K,deger:15,spec:'BUFF_ATK'},
+        {id:'k35',type:'KALKAN',adı:'Kaplumbağa',desc:'120 kalkan; bu tur saldıramazsın.',color:K,deger:120,spec:'STUN_SELF'},
+        {id:'k36',type:'KALKAN',adı:'Alev Kalkanı',desc:'35 kalkan + vuran yanar.',color:K,deger:35,spec:'BURN_ON_HIT'},
+        {id:'k37',type:'KALKAN',adı:'Hücre Yenileme',desc:'20 kalkan + eksik can kadar kalkan.',color:K,deger:20,spec:'SCALING_SHIELD'},
+        {id:'k38',type:'KALKAN',adı:'Radyasyon',desc:'10 kalkan + herkese 5 hasar (vurdukça).',color:K,deger:10,spec:'AURA_DMG'},
+        {id:'k39',type:'KALKAN',adı:'Ruh Kalkanı',desc:'40 kalkan; canın gitmez.',color:K,deger:40,spec:'IMMUNE'},
+        {id:'k40',type:'KALKAN',adı:'Ayna Labirenti',desc:'Gelen hasarı rastgele birine yansıt.',color:K,deger:0,spec:'CHAOS_REFLECT'},
+        {id:'k41',type:'KALKAN',adı:'Foton Bariyeri',desc:'50 kalkan.',color:K,deger:50},
+        {id:'k42',type:'KALKAN',adı:'Zaman Bükümü',desc:'20 kalkan + turu tekrarla.',color:K,deger:20,spec:'REPLAY_TURN'},
+        {id:'k43',type:'KALKAN',adı:'Kinetik Zırh',desc:'Hasar aldıkça güçlen.',color:K,deger:20,spec:'KINETIC'},
+        {id:'k44',type:'KALKAN',adı:'Bunker',desc:'Tüm dostlara 30 kalkan.',color:K,deger:30,tgt:'ALL_FRIENDS'},
+        {id:'k45',type:'KALKAN',adı:'Prizma',desc:'30 kalkan + hasarı 3e böl.',color:K,deger:30,spec:'DIVIDE_DMG'},
+        {id:'k46',type:'KALKAN',adı:'Kara Delik',desc:'Tüm hasarları çek ve yok et.',color:K,deger:0,spec:'VOID_SHIELD'},
+        {id:'k47',type:'KALKAN',adı:'Platin Kaplama',desc:'90 kalkan.',color:K,deger:90},
+        {id:'k48',type:'KALKAN',adı:'Reaktif Zırh',desc:'Hasar alınca patla (40 hasar).',color:K,deger:20,spec:'EXPLODE_SHIELD'},
+        {id:'k49',type:'KALKAN',adı:'Melek Kanadı',desc:'30 kalkan + uçuş (saldırı almaz).',color:K,deger:30,spec:'FLYING'},
+        {id:'k50',type:'KALKAN',adı:'Tanrısal Koruma',desc:'Sonsuz kalkan (1 tur).',color:K,deger:999,spec:'INVINCIBLE'},
+
+        // CAN (50 unique)
+        {id:'h01',type:'CAN',adı:'İlk Yardım',desc:'25 can yenile.',color:H,deger:25},
+        {id:'h02',type:'CAN',adı:'Büyük İksir',desc:'40 can yenile.',color:H,deger:40},
+        {id:'h03',type:'CAN',adı:'Bandaj',desc:'15 can + 10 kalkan.',color:H,deger:15,bonusShield:10},
+        {id:'h04',type:'CAN',adı:'Yaşam Otu',desc:'Ölürsen %20 canla diril.',color:H,deger:0,spec:'REBIRTH'},
+        {id:'h05',type:'CAN',adı:'Grup Tedavisi',desc:'Tüm dostlara 15 can.',color:H,deger:15,tgt:'ALL_FRIENDS'},
+        {id:'h06',type:'CAN',adı:'Yenilenme',desc:'3 tur boyunca +10 can.',color:H,deger:10,regen:3},
+        {id:'h07',type:'CAN',adı:'Kutsal Suyu',desc:'50 can + tüm negatif etkileri sil.',color:H,deger:50,spec:'CLEANSE'},
+        {id:'h08',type:'CAN',adı:'Vampir İksiri',desc:'Bir sonraki saldırın %50 can çalar.',color:H,deger:0,spec:'LIFE_STEAL_BUFF'},
+        {id:'h09',type:'CAN',adı:'Şanslı İksir',desc:'1-100 arası rastgele can.',color:H,deger:50,random_range:[1,100]},
+        {id:'h10',type:'CAN',adı:'Kan Transfüzyonu',desc:'Sağındakinden 30 can al kendine ekle.',color:H,deger:30,spec:'STEAL_HP_RIGHT'},
+        {id:'h11',type:'CAN',adı:'Meyve Sepeti',desc:'20 can + 5 kalkan.',color:H,deger:20,bonusShield:5},
+        {id:'h12',type:'CAN',adı:'Medkit',desc:'65 can yenile.',color:H,deger:65},
+        {id:'h13',type:'CAN',adı:'Adrenalin',desc:'30 can + bir sonraki tur 2 kart oyna.',color:H,deger:30,spec:'DOUBLE_PLAY'},
+        {id:'h14',type:'CAN',adı:'Anka Tüyü',desc:'Ölümü engelle ve 10 cana sabitle.',color:H,deger:0,spec:'STAY_ALIVE'},
+        {id:'h15',type:'CAN',adı:'Yağmur Duası',desc:'Tüm oyunculara 20 can.',color:H,deger:20,tgt:'EVERYONE'},
+        {id:'h16',type:'CAN',adı:'Şifa Totemi',desc:'Her tur sonu +5 can.',color:H,deger:5,spec:'TOTEM'},
+        {id:'h17',type:'CAN',adı:'Simbiyot',desc:'Sağındakine 20 hasar ver; 20 can kazan.',color:H,deger:20,spec:'DRAIN_RIGHT'},
+        {id:'h18',type:'CAN',adı:'Altın Elma',desc:'Full can yenile.',color:H,deger:100,spec:'FULL_HEAL'},
+        {id:'h19',type:'CAN',adı:'Bitkisel Karışım',desc:'10 can + sersemlemeyi kaldır.',color:H,deger:10,spec:'UNSTUN'},
+        {id:'h20',type:'CAN',adı:'Biyo-Ritim',desc:'Canın azaldıkça daha çok iyileş.',color:H,deger:20,spec:'SCALING_HEAL'},
+        {id:'h21',type:'CAN',adı:'Nanit Tamiri',desc:'80 can (yavaş yenilenme).',color:H,deger:80,spec:'SLOW_HEAL'},
+        {id:'h22',type:'CAN',adı:'Kurban',desc:'40 kalkan feda et; 60 can kazan.',color:H,deger:60,spec:'SHIELD_TO_HP'},
+        {id:'h23',type:'CAN',adı:'Mucize',desc:'Canı 1 olana 99 can ver.',color:H,deger:99,spec:'LOW_HP_MIRACLE'},
+        {id:'h24',type:'CAN',adı:'Işık hüzmesi',desc:'En az canlı dosta 40 can.',color:H,deger:40,tgt:'WEAKEST_FRIEND'},
+        {id:'h25',type:'CAN',adı:'Aura Patlaması',desc:'25 can + çevrendekilere 10 can.',color:H,deger:25,tgt:'BOTH_FRIENDS'},
+        {id:'h26',type:'CAN',adı:'Kök Salma',desc:'Hareket edemezsin ama her tur +20 can.',color:H,deger:20,spec:'ROOTED_REGEN'},
+        {id:'h27',type:'CAN',adı:'Mana Pınarı',desc:'30 can + rastgele bir kart çek.',color:H,deger:30,spec:'DRAW_CARD'},
+        {id:'h28',type:'CAN',adı:'Kutsal Işık',desc:'Tüm rakipleri kör et + 20 can.',color:H,deger:20,spec:'BLIND_ALL'},
+        {id:'h29',type:'CAN',adı:'Özüt',desc:'15 can + bir sonraki kart maliyeti 0.',color:H,deger:15,spec:'FREE_PLAY'},
+        {id:'h30',type:'CAN',adı:'Yüce Şifa',desc:'120 can (Aşırı iyileşme kalkan olur).',color:H,deger:120,spec:'OVERHEAL_SHIELD'},
+        {id:'h31',type:'CAN',adı:'Sıcak Çorba',desc:'15 can + soğuk etkisini kaldır.',color:H,deger:15},
+        {id:'h32',type:'CAN',adı:'Ruh Göçü',desc:'Rastgele bir düşmanın %20 canını çal.',color:H,deger:20,spec:'STEAL_PERCENT'},
+        {id:'h33',type:'CAN',adı:'Zen',desc:'Hiçbir şey yapma; tur sonu +50 can.',color:H,deger:50,spec:'WAIT_HEAL'},
+        {id:'h34',type:'CAN',adı:'Enerji İçeceği',desc:'25 can + 2 tur boyunca +5 hasar.',color:H,deger:25,spec:'ATK_BUFF'},
+        {id:'h35',type:'CAN',adı:'Serum',desc:'Tüm zehirleri temizle + 30 can.',color:H,deger:30,spec:'ANTIVENOM'},
+        {id:'h36',type:'CAN',adı:'Yakamoz',desc:'Gece vakti ise 60 can verir.',color:H,deger:30},
+        {id:'h37',type:'CAN',adı:'Dua',desc:'40 can + şans artışı.',color:H,deger:40},
+        {id:'h38',type:'CAN',adı:'Bilinçaltı',desc:'Eldeki en kötü kartı at; 40 can al.',color:H,deger:40,spec:'DISCARD_HEAL'},
+        {id:'h39',type:'CAN',adı:'Metabolizma',desc:'Aldığın hasarın yarısını cana çevir.',color:H,deger:0,spec:'REACTION_HEAL'},
+        {id:'h40',type:'CAN',adı:'Sonsuz Yaşam',desc:'150 can.',color:H,deger:150},
+        {id:'h41',type:'CAN',adı:'Işınlanma',desc:'Hasar almaktan kaç; 10 can yenile.',color:H,deger:10,spec:'BLINK'},
+        {id:'h42',type:'CAN',adı:'Yansıma',desc:'Düşmanın canı kadar can al.',color:H,deger:0,spec:'MIRROR_HP'},
+        {id:'h43',type:'CAN',adı:'DNA Onarımı',desc:'Kalıcı can artışı (+20 max HP).',color:H,deger:20,spec:'MAX_HP_UP'},
+        {id:'h44',type:'CAN',adı:'Kovan',desc:'Her tur +2 can artan regen.',color:H,deger:2,spec:'GROWING_REGEN'},
+        {id:'h45',type:'CAN',adı:'Oasis',desc:'Çöldeki gibi; 100 can ama sersemletir.',color:H,deger:100,spec:'STUN_SELF'},
+        {id:'h46',type:'CAN',adı:'Ayin',desc:'Takım arkadaşına 50 can ver.',color:H,deger:50,tgt:'FRIEND'},
+        {id:'h47',type:'CAN',adı:'Plasebo',desc:'Gerçekte 0 ama 50 can gibi göster.',color:H,deger:0,spec:'FAKE_HEAL'},
+        {id:'h48',type:'CAN',adı:'Güneş Banyosu',desc:'Gündüz ise 80 can verir.',color:H,deger:40},
+        {id:'h49',type:'CAN',adı:'Ruh Eşi',desc:'Bir dostla canları eşitle.',color:H,deger:0,spec:'EQUAL_HP'},
+        {id:'h50',type:'CAN',adı:'Nirvana',desc:'Full can + Full kalkan + Dokunulmazlık.',color:H,deger:999,spec:'ASCEND'},
+
+        // TUZAK (50 unique)
+        {id:'t01',type:'TUZAK',adı:'Ayı Kapanı',desc:'Sağındakini sersemlet.',color:T,deger:0,spec:'STUN',tgt:'RIGHT'},
+        {id:'t02',type:'TUZAK',adı:'Asit Yağmuru',desc:'Tüm kalkanları yok et.',color:T,deger:0,spec:'SHIELD_BREAK',tgt:'ALL'},
+        {id:'t03',type:'TUZAK',adı:'Zaman Ayarlı Bomba',desc:'3 tur sonra 100 hasar.',color:T,deger:100,spec:'BOMB',tgt:'ALL'},
+        {id:'t04',type:'TUZAK',adı:'Hırsız',desc:'Solundakinden bir kart çal.',color:T,deger:0,spec:'STEAL',tgt:'LEFT'},
+        {id:'t05',type:'TUZAK',adı:'Düello',desc:'Düşmanla canları yarıştır; az olan 30 hasar alır.',color:T,deger:30,spec:'DUEL',tgt:'STRONGEST'},
+        {id:'t06',type:'TUZAK',adı:'Sessizlik',desc:'Herkesin kart özelliklerini iptal et.',color:T,deger:0,spec:'SILENCE',tgt:'ALL'},
+        {id:'t07',type:'TUZAK',adı:'Ayna Tuzağı',desc:'Sana gelen hasarı iade et.',color:T,deger:0,spec:'REFLECT_TRAP',tgt:'PREV'},
+        {id:'t08',type:'TUZAK',adı:'Aç Gözlülük',desc:'Herkesin kalkanını kendine çek.',color:T,deger:0,spec:'STEAL_SHIELDS',tgt:'ALL'},
+        {id:'t09',type:'TUZAK',adı:'Mayın Alanı',desc:'Rastgele 2 rakibe 40 hasar.',color:T,deger:40,spec:'MINES',tgt:'RANDOM2'},
+        {id:'t10',type:'TUZAK',adı:'Kandırmaca',desc:'Canını 1 göster; gerçekte full kal.',color:T,deger:0,spec:'MIRAGE'},
+        {id:'t11',type:'TUZAK',adı:'Prangalar',desc:'En güçlü rakibi 2 tur dondur.',color:T,deger:0,spec:'FREEZE',tgt:'STRONGEST'},
+        {id:'t12',type:'TUZAK',adı:'Zehirli Gaz',desc:'Her tur -10 can (tüm rakipler).',color:T,deger:10,spec:'POISON',tgt:'ALL'},
+        {id:'t13',type:'TUZAK',adı:'Borsa',desc:'Can ve kalkan değerlerini yer değiştir.',color:T,deger:0,spec:'SWAP_STATS'},
+        {id:'t14',type:'TUZAK',adı:'Pusu',desc:'Sana saldıran 50 hasar alır.',color:T,deger:50,spec:'AMBUSH'},
+        {id:'t15',type:'TUZAK',adı:'Kaos',desc:'Herkesin elindeki kartları karıştır.',color:T,deger:0,spec:'SHUFFLE_HANDS',tgt:'ALL'},
+        {id:'t16',type:'TUZAK',adı:'Mıknatıs Tuzağı',desc:'Düşmanın bir sonraki kalkanını çal.',color:T,deger:0,spec:'STEAL_NEXT_SHIELD',tgt:'RIGHT'},
+        {id:'t17',type:'TUZAK',adı:'Geri Sayım',desc:'Süreyi 5 saniyeye düşür.',color:T,deger:5,spec:'QUICK_TIMER'},
+        {id:'t18',type:'TUZAK',adı:'Sis Bombası',desc:'Rakipler kartlarını göremez.',color:T,deger:0,spec:'BLIND_CARDS',tgt:'ALL'},
+        {id:'t19',type:'TUZAK',adı:'Virüs',desc:'Düşmanın canı kadar kalkanını sil.',color:T,deger:0,spec:'VIRUS',tgt:'WEAKEST'},
+        {id:'t20',type:'TUZAK',adı:'Bedel',desc:'Hasar aldığında hasarın yarısını dosta ver.',color:T,deger:0,spec:'CURSE',tgt:'RIGHT'},
+        {id:'t21',type:'TUZAK',adı:'Girdap',desc:'Tüm aktif kalkanları hasara çevir.',color:T,deger:0,spec:'SHIELD_STORM',tgt:'ALL'},
+        {id:'t22',type:'TUZAK',adı:'Klon',desc:'Oynanan son kartı kopyala.',color:T,deger:0,spec:'COPY_LAST'},
+        {id:'t23',type:'TUZAK',adı:'Lanet',desc:'İyileşme etkilerini hasara çevir.',color:T,deger:0,spec:'ANTI_HEAL',tgt:'ALL'},
+        {id:'t24',type:'TUZAK',adı:'Kabus',desc:'Kart çekmeyi engelle.',color:T,deger:0,spec:'NO_DRAW',tgt:'ALL'},
+        {id:'t25',type:'TUZAK',adı:'Bumerang',desc:'Atılan hasarı atan kişiye döndür.',color:T,deger:0,spec:'BOOMERANG'},
+        {id:'t26',type:'TUZAK',adı:'Zihin Kontrolü',desc:'Sağındakinin kartını sen seç.',color:T,deger:0,spec:'CONTROL',tgt:'RIGHT'},
+        {id:'t27',type:'TUZAK',adı:'Hologram',desc:'Sana gelen ilk atağı boşa çıkar.',color:T,deger:0,spec:'DODGE'},
+        {id:'t28',type:'TUZAK',adı:'Ağ Çıkmazı',desc:'Rakiplerin trap kartlarını blockla.',color:T,deger:0,spec:'ANTI_TRAP',tgt:'ALL'},
+        {id:'t29',type:'TUZAK',adı:'Sülük',desc:'Her tur rakiplerden 5 can çal.',color:T,deger:5,spec:'LEECH',tgt:'ALL'},
+        {id:'t30',type:'TUZAK',adı:'Kobra Sütü',desc:'Sersemlet ve %10 can çal.',color:T,deger:10,spec:'STUN_DRAIN',tgt:'LEFT'},
+        {id:'t31',type:'TUZAK',adı:'Yalan Haberi',desc:'Herkesin canını rastgele göster.',color:T,deger:0,spec:'FAKE_STATS',tgt:'ALL'},
+        {id:'t32',type:'TUZAK',adı:'Zincir Reaksiyonu',desc:'Bir rakip ölürse diğerlerine 30 hasar.',color:T,deger:30,spec:'CHAIN_DMG'},
+        {id:'t33',type:'TUZAK',adı:'Paraşüt',desc:'Yüksekten düşme; kalkanı 0la.',color:T,deger:0,spec:'SHIELD_FAIL',tgt:'STRONGEST'},
+        {id:'t34',type:'TUZAK',adı:'Vakum',desc:'Yerdeki tüm kartları yok et.',color:T,deger:0,spec:'CLEAR_TABLE'},
+        {id:'t35',type:'TUZAK',adı:'Elektromanyetik Şok',desc:'Tüm elektronik (özel) etkileri boz.',color:T,deger:0,spec:'EMP',tgt:'ALL'},
+        {id:'t36',type:'TUZAK',adı:'Yılan Çukuru',desc:'3 tur boyunca sersemletme şansı.',color:T,deger:0,spec:'STUN_TRAP'},
+        {id:'t37',type:'TUZAK',adı:'Işın Kılıcı',desc:'Kalkanları görmezden gelen trap.',color:T,deger:40,spec:'PIERCE_TRAP',tgt:'RIGHT'},
+        {id:'t38',type:'TUZAK',adı:'Karadelik',desc:'Tüm iyileşmeleri kendine çek.',color:T,deger:0,spec:'STEAL_HEALS'},
+        {id:'t39',type:'TUZAK',adı:'Akvaryum',desc:'Düşmanı balığa çevir (saldıramaz).',color:T,deger:0,spec:'POLYMORPH',tgt:'RANDOM'},
+        {id:'t40',type:'TUZAK',adı:'Donma',desc:'Turu dondur; kimse oynamasın.',color:T,deger:0,spec:'FREEZE_GAME'},
+        {id:'t41',type:'TUZAK',adı:'Kabus Gecesi',desc:'Herkesin elindeki en iyi kartı at.',color:T,deger:0,spec:'DISCARD_BEST',tgt:'ALL'},
+        {id:'t42',type:'TUZAK',adı:'Kader Bağları',desc:'Aldığın hasarı rakibe bağla.',color:T,deger:0,spec:'SOUL_BOND',tgt:'NEXT'},
+        {id:'t43',type:'TUZAK',adı:'Altın Tuzak',desc:'Düşmandan 50 puan (can) çal.',color:T,deger:50,spec:'STEAL_POINTS',tgt:'STRONGEST'},
+        {id:'t44',type:'TUZAK',adı:'Gölge Oyunu',desc:'Görünmez ol; hedef alınamazın.',color:T,deger:0,spec:'STEALTH'},
+        {id:'t45',type:'TUZAK',adı:'Kıyamet Saati',desc:'10 saniye içinde bitirmezsen herkes ölür.',color:T,deger:10,spec:'DOOMSDAY'},
+        {id:'t46',type:'TUZAK',adı:'Fırtına Öncesi',desc:'Tüm rakipleri 1 tur beklet.',color:T,deger:0,spec:'WAIT_ALL',tgt:'ALL'},
+        {id:'t47',type:'TUZAK',adı:'Zihin Fırtınası',desc:'Herkesin kart maliyetini artır.',color:T,deger:0,spec:'COST_UP',tgt:'ALL'},
+        {id:'t48',type:'TUZAK',adı:'Ejderha Kıvılcımı',desc:'Tüm rakiplere 25 hasar + kalkan sil.',color:T,deger:25,spec:'TRAP_BURN',tgt:'ALL'},
+        {id:'t49',type:'TUZAK',adı:'Büyük Upgrade',desc:'Elindeki tüm kartları buffla.',color:T,deger:0,spec:'BUFF_HAND'},
+        {id:'t50',type:'TUZAK',adı:'Dumbuk Tuzağı',desc:'Kaybedeni kazanan ilan et. 99 hasar.',color:T,deger:99,spec:'DUMBUK_SPECIAL',tgt:'RANDOM'},
+      ];
+
+        function buildDeck() {
+            const deck = [];
+            CARD_DB.forEach(c => { deck.push({ ...c, uid: c.id + "_" + Math.random().toString(36).substr(2, 4) }); });
+            return deck.sort(() => Math.random() - 0.5);
+        }
+
+        function App() {
+            const firebase = window.FirebaseAPI;
+            const [view, setView] = useState('MAIN_MENU');
+            const [myId] = useState("u" + Math.random().toString(36).substr(2, 4));
+            const [rooms, setRooms] = useState({});
+            const [currentRoomId, setCurrentRoomId] = useState(null);
+            const [roomData, setRoomData] = useState(null);
+            const [myChar, setMyChar] = useState('HASAN');
+            const [log, setLog] = useState([]);
+            const [vfx, setVfx] = useState({});
+            const [revealActions, setRevealActions] = useState([]);
+            const [currentRevealIdx, setCurrentRevealIdx] = useState(-1);
+            const [pSnapshot, setPlayersSnapshot] = useState(null);
+            const [passwordModal, setPasswordModal] = useState(null); // { rid, roomName }
+
+            useEffect(() => {
+                const params = new URLSearchParams(window.location.search);
+                const rFromUrl = params.get('room');
+                if (rFromUrl) joinRoom(rFromUrl);
+
+                return firebase.onValue(firebase.ref(firebase.db, REPO_ROOMS), snap => {
+                    const val = snap.val() || {};
+                    // Delete rooms with no players (cleanup)
+                    Object.values(val).forEach(r => {
+                        if (!r.players || Object.keys(r.players).length === 0) {
+                            firebase.remove(firebase.ref(firebase.db, `${REPO_ROOMS}/${r.id}`));
+                        }
+                    });
+                    setRooms(val);
+                });
+            }, []);
+
+            useEffect(() => {
+                if (currentRoomId) {
+                    return firebase.onValue(firebase.ref(firebase.db, `${REPO_ROOMS}/${currentRoomId}`), snap => {
+                        const val = snap.val();
+                        if (!val) { setView('MAIN_MENU'); setCurrentRoomId(null); return; }
+                        setRoomData(val);
+                        if (val.status === 'INGAME' && view !== 'IN_GAME') setView('IN_GAME');
+                        if (val.status === 'LOBBY' && view !== 'ROOM_LOBBY') setView('ROOM_LOBBY');
+                    });
+                }
+            }, [currentRoomId, view]);
+
+            const createRoom = (name, pass) => {
+                const rid = "r_" + Date.now();
+                const char = KARAKTERLER[myChar];
+                const room = {
+                    id: rid, name: name || "İsimsiz Oda", password: pass || "", hostId: myId,
+                    status: 'LOBBY', createdAt: Date.now(),
+                    players: { [myId]: { id: myId, charId: myChar, name: char.adı, hp: 100, shield: 0, isDead: false, photoUrl: char.logo, hand: [], stunDuration: 0, poisonTurns: 0, burnTurns: 0, hasRebirth: false, preventDeath: false } }
+                };
+                firebase.set(firebase.ref(firebase.db, `${REPO_ROOMS}/${rid}`), room);
+                setCurrentRoomId(rid);
+                setView('ROOM_LOBBY');
+            };
+
+            const joinRoom = (rid, pass) => {
+                firebase.get(firebase.ref(firebase.db, `${REPO_ROOMS}/${rid}`)).then(snap => {
+                    const r = snap.val(); if (!r) return alert("Oda bulunamadı!");
+                    if (r.password && r.password !== pass) {
+                        setPasswordModal({ rid, roomName: r.name });
+                        return;
+                    }
+                    const char = KARAKTERLER[myChar];
+                    const player = { id: myId, charId: myChar, name: char.adı, hp: 100, shield: 0, isDead: false, photoUrl: char.logo, hand: [], stunDuration: 0, poisonTurns: 0, burnTurns: 0, hasRebirth: false, preventDeath: false };
+                    firebase.update(firebase.ref(firebase.db, `${REPO_ROOMS}/${rid}/players/${myId}`), player);
+                    setCurrentRoomId(rid);
+                    setView('ROOM_LOBBY');
+                });
+            };
+
+            const submitPassword = (pass) => {
+                const { rid } = passwordModal;
+                setPasswordModal(null);
+                joinRoom(rid, pass);
+            };
+
+            const selectChar = (cid) => {
+                setMyChar(cid);
+                const char = KARAKTERLER[cid];
+                if (currentRoomId) {
+                    firebase.update(firebase.ref(firebase.db, `${REPO_ROOMS}/${currentRoomId}/players/${myId}`), { charId: cid, name: char.adı, photoUrl: char.logo });
+                }
+            };
+
+            const startGame = () => {
+                const pList = Object.values(roomData.players);
+                const order = pList.map(p => p.id).sort(() => Math.random() - 0.5);
+                let deck = buildDeck();
+                let ps = {}; pList.forEach(p => { ps[p.id] = { ...p, hand: deck.splice(0, 4), 
+                  stunDuration: 0, poisonTurns: 0, burnTurns: 0, 
+                  hasRebirth: false, preventDeath: false, 
+                  bombTurns: 0, bombDmg: 0, fakeTurns: 0, fakeHp: null 
+                }; });
+                firebase.update(firebase.ref(firebase.db, `${REPO_ROOMS}/${currentRoomId}`), {
+                    status: 'INGAME', turnPhase: 'PICKING', pickTimer: 15, roundOrder: order, deck, discard: [], round: 1, table: {}, players: ps
+                });
+            };
+
+            const playCard = (card) => {
+                if (!roomData || roomData.players[myId].isDead || roomData.players[myId].isStunned || roomData.table?.[myId] || roomData.turnPhase !== 'PICKING') return;
+                firebase.update(firebase.ref(firebase.db, `${REPO_ROOMS}/${currentRoomId}/table/${myId}`), card);
+                const h = roomData.players[myId].hand.filter(c => (c.uid || c.id) !== (card.uid || card.id));
+                firebase.update(firebase.ref(firebase.db, `${REPO_ROOMS}/${currentRoomId}/players/${myId}`), { hand: h });
+            };
+
+            useEffect(() => {
+                if (!roomData || roomData.hostId !== myId || roomData.turnPhase !== 'PICKING' || view !== 'IN_GAME') return;
+                if (roomData.pickTimer > 0) {
+                    const t = setTimeout(() => firebase.update(firebase.ref(firebase.db, `${REPO_ROOMS}/${currentRoomId}`), { pickTimer: roomData.pickTimer - 1 }), 1000);
+                    return () => clearTimeout(t);
+                } else {
+                    const sid = roomData.roundOrder[Math.floor(Math.random() * roomData.roundOrder.length)];
+                    firebase.update(firebase.ref(firebase.db, `${REPO_ROOMS}/${currentRoomId}`), { turnPhase: 'RESOLVING', resolverStart: sid });
+                }
+            }, [roomData?.pickTimer, roomData?.turnPhase, roomData?.hostId, view]);
+
+            useEffect(() => {
+                if (roomData?.turnPhase !== 'RESOLVING' || revealActions.length > 0) return;
+                const rOrder = roomData.roundOrder;
+                const startIdx = rOrder.indexOf(roomData.resolverStart);
+                const order = []; for (let i = 0; i < rOrder.length; i++) order.push(rOrder[(startIdx + i) % rOrder.length]);
+                let sp = JSON.parse(JSON.stringify(roomData.players));
+                let actions = [{ type: 'LOG', text: `--- TUR ${roomData.round} ---` }];
+
+                // 1. Initial State & Effects
+                const stunned = new Set(), negated = new Set(), weakened = new Set();
+                const reflects = {}, thorns = {}, immune = new Set();
+                
+                // Track durations from players (persisted)
+                order.forEach(pid => {
+                    if ((sp[pid].stunDuration || 0) > 0) stunned.add(pid);
+                });
+
+                // 2. Pre-Phase: Check Table for utility effects (NEGATE, WEAKEN, STUN_THIS_TURN, SHIELDS)
+                order.forEach(pid => {
+                    const card = roomData.table?.[pid]; if (!card || sp[pid]?.isDead || stunned.has(pid)) return;
+                    const tPid = (offset) => rOrder[(rOrder.indexOf(pid) + offset + rOrder.length) % rOrder.length];
+                    const s = card.spec || '';
+                    if (s === 'STUN') { const t = card.tgt === 'LEFT' ? tPid(-1) : tPid(1); if (t && !sp[t]?.isDead) { stunned.add(t); sp[t].stunDuration = Math.max(sp[t].stunDuration || 0, 2); } }
+                    if (s === 'FREEZE') { const t = strongestPid(sp, pid, rOrder); if (t) { stunned.add(t); sp[t].stunDuration = 3; } } // 2 turns of skip
+                    if (s === 'NEGATE_RIGHT') { const t = tPid(1); if (t && !sp[t]?.isDead) negated.add(t); }
+                    if (s === 'WEAKEN_RIGHT') { const t = tPid(1); if (t && !sp[t]?.isDead) weakened.add(t); }
+                    if (card.type === 'KALKAN') {
+                        if (card.reflect) reflects[pid] = card.reflect;
+                        if (card.thorns) thorns[pid] = card.thorns;
+                        if (s === 'IMMUNE' || s === 'INVINCIBLE' || s === 'ASCEND') immune.add(pid);
+                    }
+                });
+
+                stunned.forEach(pid => actions.push({ type: 'LOG', text: `🚫 ${sp[pid]?.name} donduruldu!` }));
+
+                // 2.5 DOT & Bomb Phase
+                order.forEach(pid => {
+                    const p = sp[pid]; if (!p || p.isDead) return;
+                    if (p.poisonTurns > 0) { 
+                        applyDmg(pid, 10, null, true);
+                        actions.push({ type: 'LOG', text: `🤢 ${p.name} zehirden 10 hasar aldı!` });
+                    }
+                    if (p.burnTurns > 0) {
+                        applyDmg(pid, 15, null, true);
+                        actions.push({ type: 'LOG', text: `🔥 ${p.name} yanmadan 15 hasar aldı!` });
+                    }
+                    if (p.bombTurns === 1) {
+                        applyDmg(pid, 60, null, true);
+                        actions.push({ type: 'LOG', text: `🧨 BOMBA PATLADI: ${p.name} 60 HASAR!` });
+                    }
+                    if (p.regenTurns > 0) {
+                        applyHeal(pid, 5);
+                        actions.push({ type: 'LOG', text: `💚 ${p.name} yenilenmeden 5 can aldı!` });
+                    }
+                    if (p.sRegenTurns > 0) {
+                        p.shield = Math.min(999, p.shield + 15);
+                        actions.push({ type: 'LOG', text: `🛡️ ${p.name} nanobotlardan +15 kalkan aldı!` });
+                    }
+                });
+
+                // 3. Helper Functions
+                const applyHeal = (tid, amt) => {
+                    const p = sp[tid]; if (!p || p.isDead) return;
+                    let actual = amt;
+                    const stealer = Object.keys(sp).find(id => sp[id].stealsHeals && id !== tid && !sp[id].isDead);
+                    if (stealer) {
+                        sp[stealer].hp = Math.min(100, sp[stealer].hp + actual);
+                        actions.push({ type: 'LOG', text: `🛸 ${sp[stealer].name} iyileşmeyi çaldı!` });
+                        actions.push({ type: 'VFX', pid: stealer, val: Math.round(actual), v: 'Heal' });
+                        return;
+                    }
+                    p.hp = Math.min(100, p.hp + actual);
+                    actions.push({ type: 'VFX', pid: tid, val: Math.round(actual), v: 'Heal' });
+                };
+
+                const die = (pid) => { 
+                    const p = sp[pid];
+                    if (p.preventDeath) {
+                        p.hp = 1; p.preventDeath = false;
+                        actions.push({ type: 'LOG', text: `🛡️ ${p.name} HAYATA TUTUNDU (1HP)!` });
+                        return;
+                    }
+                    if (p.hasRebirth) {
+                        p.hp = 20; p.hasRebirth = false;
+                        actions.push({ type: 'LOG', text: `✨ ${p.name} YENİDEN DOĞDU!` });
+                        actions.push({ type: 'VFX', pid, val: 20, v: 'Heal' });
+                        return;
+                    }
+                    p.hp = 0; p.isDead = true; 
+                    actions.push({ type: 'LOG', text: `☠️ ${p.name} ELENDİ!` }); 
+                    if (p.hasChainDmg) {
+                        alivePids().forEach(tid => { if (tid !== pid) {
+                          actions.push({ type: 'LOG', text: `🔗 ZİNCİRLEME REAKSİYON: ${sp[tid].name} 30 hasar!` });
+                          applyDmg(tid, 30, null, true);
+                        }});
+                    }
+                };
+
+                const applyDmg = (tid, dmg, attackerId, pierce = false) => {
+                    const t = sp[tid]; if (!t || t.isDead) return;
+                    if (immune.has(tid)) return actions.push({ type: 'LOG', text: `🛡️ ${t.name} hasar almadı!` });
+                    
+                    let d = weakened.has(tid) ? Math.floor(dmg / 2) : dmg;
+                    let actual = pierce ? d : Math.max(0, d - t.shield);
+                    if (!pierce) t.shield = Math.max(0, t.shield - (d - actual));
+                    
+                    if (actual >= t.hp && t.preventDeath) {
+                        t.hp = 1; t.preventDeath = false;
+                        actions.push({ type: 'LOG', text: `🛡️ ${t.name} ölümden döndü!` });
+                    } else {
+                        t.hp = Math.max(0, t.hp - actual);
+                    }
+                    
+                    if (actual > 0) actions.push({ type: 'VFX', pid: tid, val: Math.round(actual), v: 'Dmg' });
+                    
+                    // Return damage (Reflect & Thorns)
+                    if (attackerId && sp[attackerId] && !sp[attackerId].isDead) {
+                        let ret = 0;
+                        if (reflects[tid]) ret += actual * reflects[tid];
+                        if (thorns[tid]) ret += thorns[tid];
+                        if (ret > 0) {
+                            actions.push({ type: 'LOG', text: `💥 ${t.name} yansıyan: ${Math.round(ret)}` });
+                            applyDmg(attackerId, Math.round(ret), null, true);
+                        }
+                    }
+                    if (t.hp <= 0) die(tid);
+                };
+
+                const stealHp = (fromId, toId, amt) => {
+                    if (!sp[fromId] || sp[fromId].isDead) return;
+                    const stolen = Math.min(amt, sp[fromId].hp - 1);
+                    if (stolen <= 0) return;
+                    sp[fromId].hp = Math.max(1, sp[fromId].hp - stolen);
+                    sp[toId].hp = Math.min(100, sp[toId].hp + stolen);
+                    actions.push({ type: 'LOG', text: `🧛 ${sp[toId].name} can çaldı: ${Math.round(stolen)}` });
+                    actions.push({ type: 'VFX', pid: fromId, val: Math.round(stolen), v: 'Dmg' });
+                };
+
+                function strongestPid(currentSp, excludeId, order) {
+                   let max = -1, r = null;
+                   order.forEach(p => { if (p !== excludeId && !currentSp[p].isDead && currentSp[p].hp > max) { max = currentSp[p].hp; r = p; } });
+                   return r;
+                }
+
+                // 4. Main Resolution Loop
+                order.forEach(pid => {
+                    const card = roomData.table?.[pid]; const dealer = sp[pid];
+                    if (!card || !dealer || dealer.isDead) return;
+                    if (stunned.has(pid)) return; 
+                    if (negated.has(pid)) { 
+                        actions.push({ type: 'REVEAL', pid, card }); 
+                        actions.push({ type: 'LOG', text: `🚫 ${dealer.name} kartı iptal edildi!` }); return; 
+                    }
+
+                    actions.push({ type: 'REVEAL', pid, card });
+                    const idx = rOrder.indexOf(pid);
+                    const rPid = () => rOrder[(idx + 1) % rOrder.length];
+                    const lPid = () => rOrder[(idx - 1 + rOrder.length) % rOrder.length];
+                    const alivePids = () => rOrder.filter(p => !sp[p]?.isDead && p !== pid);
+                    const weakestPid = () => { let min = Infinity, r = null; alivePids().forEach(p => { if (sp[p].hp < min) { min = sp[p].hp; r = p; } }); return r; };
+                    const randPid = () => { const a = alivePids(); return a.length ? a[Math.floor(Math.random() * a.length)] : null; };
+
+                    // Targeting with Stealth Check
+                    const getTargets = () => {
+                        let targets = []; const t = card.tgt || 'RIGHT';
+                        if (t === 'RIGHT') targets = [rPid()];
+                        else if (t === 'LEFT') targets = [lPid()];
+                        else if (t === 'RANDOM') targets = [randPid()];
+                        else if (t === 'WEAKEST') targets = [weakestPid()];
+                        else if (t === 'STRONGEST') targets = [strongestPid(sp, pid, rOrder)];
+                        else if (t === 'ALL') targets = alivePids();
+                        else if (t === 'ALL_SELF') targets = rOrder.filter(p => !sp[p]?.isDead);
+                        else if (t === 'BOTH') targets = [rPid(), lPid()];
+                        else if (t === 'RANDOM3') { const a = alivePids(); for (let i = 0; i < 3; i++) { if (a.length) targets.push(a[Math.floor(Math.random()*a.length)]); } }
+                        else if (t === 'PREV') targets = [rOrder[(rOrder.indexOf(pid) - 1 + rOrder.length) % rOrder.length]];
+                        else if (t === 'NEXT') targets = [rOrder[(rOrder.indexOf(pid) + 1) % rOrder.length]];
+                        return targets.filter(tid => tid && sp[tid] && !sp[tid].isDead && !sp[tid].isStealth);
+                    };
+
+                    if (card.type === 'SALDIRI') {
+                        const targets = getTargets();
+                        targets.forEach(tid => {
+                            const hits = card.hits || 1; const s = card.spec || '';
+                            if (s === 'SHIELD_BREAK') { sp[tid].shield = 0; }
+                            if (s === 'HALF_SHIELDS') { sp[tid].shield = Math.floor(sp[tid].shield / 2); }
+                            if (s === 'STEAL_ALL' || s === 'VAMP') { stealHp(tid, pid, card.deger); return; }
+                            for (let h = 0; h < hits; h++) {
+                                let d = card.deger; if (card.selfDmg) d += (100 - dealer.hp)/2; // Scaling dmg
+                                if (card.execBonus && sp[tid].hp < 30) d *= 2;
+                                applyDmg(tid, d, pid, card.pierce);
+                            }
+                            if (s === 'STUN') { sp[tid].stunDuration = Math.max(sp[tid].stunDuration || 0, 1); }
+                        });
+                        if (card.selfDmg) { dealer.hp = Math.max(0, dealer.hp - card.selfDmg); actions.push({ type: 'VFX', pid, val: card.selfDmg, v: 'Dmg' }); }
+                        if (card.vampRight) { stealHp(rPid(), pid, card.deger); }
+                        if (card.bonusShield) dealer.shield += card.bonusShield;
+                        if (card.bonusHp) applyHeal(pid, card.bonusHp);
+                        if (card.also_left) { const lt = lPid(); if (lt) applyDmg(lt, card.also_left, pid, false); }
+                        actions.push({ type: 'LOG', text: `⚔️ ${dealer.name}: ${card.adı}` });
+
+                    } else if (card.type === 'KALKAN') {
+                        dealer.shield = Math.min(999, dealer.shield + card.deger);
+                        const s = card.spec || '';
+                        if (card.bonusHp) applyHeal(pid, card.bonusHp);
+                        if (card.giftShield) { const t = (card.giftTgt === 'RIGHT' ? rPid() : lPid()); if (t && sp[t]) sp[t].shield += card.giftShield; }
+                        if (card.tgt === 'ALL_FRIENDS') { alivePids().forEach(p => { sp[p].shield += card.deger; }); }
+                        if (card.regen) { dealer.regenTurns = 4; }
+                        if (card.shieldRegen) { dealer.sRegenTurns = 4; }
+                        if (s === 'LIFE_SAVE') { dealer.preventDeath = true; dealer.lifeSaveTurns = 4; }
+                        if (s === 'STUN_SELF') { dealer.stunDuration = 2; }
+                        if (s === 'FLYING' || s === 'STEALTH') { dealer.isStealth = true; }
+                        actions.push({ type: 'LOG', text: `🛡️ ${dealer.name} +${card.deger} KP.` });
+
+                    } else if (card.type === 'CAN') {
+                        let heal = card.deger; const s = card.spec || '';
+                        if (card.phoenixHeal) heal = dealer.hp < 40 ? 50 : 18;
+                        if (s === 'CLEANSE' || s === 'UNSTUN') { dealer.stunDuration = 0; dealer.poisonTurns = 0; dealer.burnTurns = 0; }
+                        if (s === 'FULL_HEAL') heal = 100;
+                        if (s === 'REBIRTH') dealer.hasRebirth = true;
+                        if (s === 'STAY_ALIVE') dealer.preventDeath = true;
+                        if (s === 'DOUBLE_PLAY') dealer.extraPlay = true;
+                        if (s === 'STEAL_HP_RIGHT') stealHp(rPid(), pid, card.deger);
+                        if (card.tgt === 'ALL_FRIENDS' || card.tgt === 'EVERYONE') { (card.tgt==='EVERYONE'?rOrder:alivePids()).forEach(p => { if (sp[p]) applyHeal(p, card.deger); }); }
+                        applyHeal(pid, heal);
+                        if (s === 'OVERHEAL_SHIELD' && heal > (100 - (dealer.hp || 0))) dealer.shield += (heal - (100 - dealer.hp));
+                        if (card.bonusShield) dealer.shield += card.bonusShield;
+                        actions.push({ type: 'LOG', text: `💚 ${dealer.name}: ${card.adı}` });
+
+                    } else if (card.type === 'TUZAK') {
+                        const s = card.spec || '';
+                        if (s === 'SHIELD_BREAK') { const targets = (card.tgt==='ALL'?alivePids():[rPid()]); targets.forEach(p=>{ if(sp[p]) sp[p].shield=0; }); }
+                        else if (s === 'STEAL_SHIELDS') { alivePids().forEach(p=>{ dealer.shield += sp[p].shield; sp[p].shield=0; }); }
+                        else if (s === 'DUEL') { const t = strongestPid(sp, pid, rOrder); if (t) { applyDmg(t, card.deger, pid, true); applyDmg(pid, card.deger, t, true); } }
+                        else if (s === 'BOMB') { alivePids().filter(id => id !== pid).forEach(tid => { sp[tid].bombTurns = 4; sp[tid].bombDmg = 60; }); }
+                        else if (s === 'CHAIN_DMG') { dealer.hasChainDmg = true; dealer.chainTurns = 3; }
+                        else if (s === 'STEAL_HEALS') { dealer.stealsHeals = true; dealer.stealHealTurns = 2; }
+                        else if (s === 'STEAL') { const t = lPid(); if (t && sp[t].hand.length) { const c = sp[t].hand.pop(); dealer.hand.push(c); actions.push({ type: 'LOG', text: `📇 ${dealer.name}, ${sp[t].name}'dan kart çaldı!` }); } }
+                        else if (s === 'SILENCE') { alivePids().forEach(p => negated.add(p)); }
+                        else if (s === 'SWAP_STATS') { const tmp = dealer.hp; dealer.hp = dealer.shield; dealer.shield = tmp; }
+                        else if (s === 'POISON') { getTargets().forEach(tid => { sp[tid].poisonTurns = 4; }); }
+                        else if (s === 'BOMB') { alivePids().filter(id => id !== pid).forEach(tid => { sp[tid].bombTurns = 4; sp[tid].bombDmg = 60; }); }
+                        else if (s === 'STUN_DRAIN') { const t = lPid(); if (t) { sp[t].stunDuration = 2; stealHp(t, pid, 20); } }
+                        else if (s === 'STEALTH') { dealer.isStealth = true; }
+                        else if (s === 'FAKE_STATS' || s === 'FAKE_HEAL') { (s==='FAKE_HEAL'?[pid]:rOrder).forEach(p => { if (sp[p]) { sp[p].fakeHp = Math.floor(Math.random() * 95) + 5; sp[p].fakeTurns = 3; } }); }
+                        else if (s === 'MIRAGE') { dealer.fakeHp = 1; dealer.fakeTurns = 3; }
+                        else if (s === 'SHIELD_FAIL') { const t = strongestPid(sp, pid, rOrder); if (t) sp[t].shield = 0; }
+                        else if (s === 'SHIELD_STORM') { alivePids().forEach(tid => { if(sp[tid].shield > 0) { applyDmg(tid, sp[tid].shield, true); sp[tid].shield = 0; } }); }
+                        else if (s === 'VIRUS') { getTargets().forEach(tid => { sp[tid].shield = Math.max(0, sp[tid].shield - sp[tid].hp); }); }
+                        else if (s === 'LEECH') { getTargets().forEach(tid => { stealHp(tid, pid, 10); }); }
+                        else if (s === 'SHUFFLE_HANDS') { alivePids().forEach(tid => { if (sp[tid].hand) sp[tid].hand.sort(() => Math.random() - 0.5); }); }
+                        else if (s === 'BLIND_CARDS') { getTargets().forEach(tid => { sp[tid].isBlinded = true; sp[tid].blindTurns = 3; }); }
+                        else if (s === 'CLEAR_TABLE') { /* Handled by ending turn early? or just removing table refs */ Object.keys(sp).forEach(key => { if (key !== pid) delete roomData.table[key]; }); }
+                        else if (s === 'DUEL') { const t = strongestPid(sp, pid, rOrder); if (t) { if (dealer.hp > sp[t].hp) applyDmg(t, 30, true); else if (sp[t].hp > dealer.hp) applyDmg(pid, 30, true); } }
+                        else if (s === 'MINES') { const others = alivePids().filter(id => id !== pid); others.sort(() => Math.random() - 0.5).slice(0, 2).forEach(tid => { applyDmg(tid, 40, true); }); }
+                        else actions.push({ type: 'LOG', text: `🪤 ${dealer.name}: ${card.adı}` });
+                    }
+                    actions.push({ type: 'SYNC', ps: JSON.parse(JSON.stringify(sp)) });
+                });
+                actions.push({ type: 'END' });
+                setRevealActions(actions); setCurrentRevealIdx(0);
+            }, [roomData?.turnPhase]);
+
+            useEffect(() => {
+                if (revealActions.length > 0 && currentRevealIdx >= 0 && currentRevealIdx < revealActions.length) {
+                    const a = revealActions[currentRevealIdx]; let delay = 1000;
+                    if (a.type === 'LOG') { setLog(p => [...p, a.text]); delay = 400; }
+                    else if (a.type === 'REVEAL') { delay = 1500; }
+                    else if (a.type === 'VFX') { setVfx(p => ({ ...p, [a.pid]: { type: a.v, val: a.val } })); setTimeout(() => setVfx(p => { const n = { ...p }; delete n[a.pid]; return n; }), 800); delay = 400; }
+                    else if (a.type === 'SYNC') { setPlayersSnapshot(a.ps); delay = 100; }
+                    else if (a.type === 'END') {
+                        if (roomData.hostId === myId) {
+                            let d = [...(roomData.deck || [])]; let ps = JSON.parse(JSON.stringify(roomData.players));
+                            let discard = [...(roomData.discard || [])];
+                            // Move played cards to discard
+                            Object.values(roomData.table || {}).forEach(c => { if (c) discard.push(c); });
+                            // Reshuffle discard into deck if running low
+                            if (d.length < 8 && discard.length > 0) {
+                                d = [...d, ...discard].sort(() => Math.random() - 0.5);
+                                discard = [];
+                                actions_end_log = true;
+                            }
+                            Object.values(ps).forEach(p => {
+                                if (pSnapshot?.[p.id]) { 
+                                  p.hp = pSnapshot[p.id].hp; 
+                                  p.shield = pSnapshot[p.id].shield; 
+                                  p.isDead = pSnapshot[p.id].isDead; 
+                                  p.stunDuration = pSnapshot[p.id].stunDuration || 0;
+                                  p.poisonTurns = pSnapshot[p.id].poisonTurns || 0;
+                                  p.burnTurns = pSnapshot[p.id].burnTurns || 0;
+                                  p.hasRebirth = pSnapshot[p.id].hasRebirth || false;
+                                  p.preventDeath = pSnapshot[p.id].preventDeath || false;
+                                  p.fakeHp = pSnapshot[p.id].fakeHp || null;
+                                  p.bombTurns = pSnapshot[p.id].bombTurns || 0;
+                                  p.bombDmg = pSnapshot[p.id].bombDmg || 0;
+                                  p.blindTurns = pSnapshot[p.id].blindTurns || 0;
+                                  p.isBlinded = pSnapshot[p.id].isBlinded || false;
+                                  p.stealHealTurns = pSnapshot[p.id].stealHealTurns || 0;
+                                  p.stealsHeals = pSnapshot[p.id].stealsHeals || false;
+                                  p.chainTurns = pSnapshot[p.id].chainTurns || 0;
+                                  p.hasChainDmg = pSnapshot[p.id].hasChainDmg || false;
+                                  p.regenTurns = pSnapshot[p.id].regenTurns || 0;
+                                  p.sRegenTurns = pSnapshot[p.id].sRegenTurns || 0;
+                                  p.lifeSaveTurns = pSnapshot[p.id].lifeSaveTurns || 0;
+                                }
+                                // Reset transient per-turn flags
+                                p.isStealth = false;
+                                p.extraPlay = false;
+                                
+                                // Decrement all effects
+                                if (p.stunDuration > 0) p.stunDuration--;
+                                if (p.poisonTurns > 0) p.poisonTurns--;
+                                if (p.burnTurns > 0) p.burnTurns--;
+                                if (p.bombTurns > 0) p.bombTurns--;
+                                if (p.fakeTurns > 0) p.fakeTurns--;
+                                if (p.blindTurns > 0) p.blindTurns--;
+                                if (p.stealHealTurns > 0) p.stealHealTurns--;
+                                if (p.chainTurns > 0) p.chainTurns--;
+                                if (p.regenTurns > 0) p.regenTurns--;
+                                if (p.sRegenTurns > 0) p.sRegenTurns--;
+                                if (p.lifeSaveTurns > 0) p.lifeSaveTurns--;
+                                
+                                // Hard Cap (Max 5 turns)
+                                p.stunDuration = Math.min(p.stunDuration, 5);
+                                p.poisonTurns = Math.min(p.poisonTurns, 5);
+                                p.burnTurns = Math.min(p.burnTurns, 5);
+                                p.bombTurns = Math.min(p.bombTurns, 5);
+                                p.fakeTurns = Math.min(p.fakeTurns, 5);
+                                p.blindTurns = Math.min(p.blindTurns, 5);
+                                p.stealHealTurns = Math.min(p.stealHealTurns, 5);
+                                p.chainTurns = Math.min(p.chainTurns, 5);
+                                p.regenTurns = Math.min(p.regenTurns, 5);
+                                p.sRegenTurns = Math.min(p.sRegenTurns, 5);
+                                p.lifeSaveTurns = Math.min(p.lifeSaveTurns, 5);
+                                
+                                p.isStunned = p.stunDuration > 0;
+                                if (p.fakeTurns <= 0) p.fakeHp = null;
+                                if (p.blindTurns <= 0) p.isBlinded = false;
+                                p.stealsHeals = p.stealHealTurns > 0;
+                                p.hasChainDmg = p.chainTurns > 0;
+                                if (p.lifeSaveTurns <= 0) p.preventDeath = false;
+                                
+                                if (!p.isDead) while (p.hand.length < 4) { if (d.length) p.hand.push(d.pop()); else break; }
+                            });
+                            const alive = Object.values(ps).filter(p => !p.isDead);
+                            if (alive.length <= 1) {
+                                const winnerName = alive.length === 1 ? alive[0].name : 'Berabere!';
+                                firebase.update(firebase.ref(firebase.db, `${REPO_ROOMS}/${currentRoomId}`), { status: 'GAMEOVER', winner: winnerName, players: ps });
+                            } else {
+                                firebase.update(firebase.ref(firebase.db, `${REPO_ROOMS}/${currentRoomId}`), { turnPhase: 'PICKING', round: roomData.round + 1, pickTimer: 15, players: ps, deck: d, discard, table: {} });
+                            }
+                        }
+                        setRevealActions([]); setCurrentRevealIdx(-1);
+                        return;
+                    }
+                    setTimeout(() => setCurrentRevealIdx(v => v + 1), delay);
+                }
+            }, [currentRevealIdx]);
+
+            // Auto-skip timer when all alive players have played their card
+            useEffect(() => {
+                if (!roomData || roomData.hostId !== myId || roomData.turnPhase !== 'PICKING' || view !== 'IN_GAME' || !roomData.pickTimer) return;
+                const alive = (roomData.roundOrder || []).filter(pid => !roomData.players[pid]?.isDead);
+                if (alive.length > 0 && alive.every(pid => roomData.table?.[pid])) {
+                    firebase.update(firebase.ref(firebase.db, `${REPO_ROOMS}/${currentRoomId}`), { pickTimer: 0 });
+                }
+            }, [roomData?.table, roomData?.turnPhase]);
+
+            const PasswordModal = () => {
+                const [pw, setPw] = useState('');
+                return (
+                    <div className="password-modal">
+                        <div className="password-modal-box">
+                            <h2 style={{ color: 'gold', marginTop: 0 }}>🔒 Şifreli Oda</h2>
+                            <p style={{ opacity: 0.6, fontSize: '0.85rem' }}>{passwordModal.roomName}</p>
+                            <input className="input-std" type="password" placeholder="Oda şifresini gir..." value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && submitPassword(pw)} autoFocus />
+                            <button className="btn" onClick={() => submitPassword(pw)}>Giriş Yap</button>
+                            <button className="btn btn-second" onClick={() => setPasswordModal(null)}>Vazgeç</button>
+                        </div>
+                    </div>
+                );
+            };
+
+            if (view === 'MAIN_MENU') return (
+                <div className="game-app">
+                    {passwordModal && <PasswordModal />}
+                    <div className="lobby-overlay"><div className="lobby-box">
+                        <h1 style={{ color: 'gold', fontSize: '4rem', margin: '0', fontWeight: 900, textShadow: '0 0 30px rgba(255,215,0,0.4)' }}>DUMBUK</h1>
+                        <div style={{ margin: '25px 0', textAlign: 'left' }}>
+                            <label style={{ fontSize: '0.7rem', color: '#666', marginLeft: 10, textTransform: 'uppercase' }}>Karakterini Seç:</label>
+                            <div className="char-scroll">
+                                {Object.keys(KARAKTERLER).map(cid => (
+                                    <div key={cid} onClick={() => setMyChar(cid)}
+                                        style={{ padding: 12, minWidth: 90, borderRadius: 24, background: '#000', border: myChar === cid ? '3px solid gold' : '1px solid #333', cursor: 'pointer', textAlign: 'center', transition: '0.3s', flexShrink: 0 }}>
+                                        <img src={KARAKTERLER[cid].logo} style={{ width: 45, height: 45, borderRadius: '50%' }} />
+                                        <div style={{ fontSize: '0.65rem', marginTop: 8, fontWeight: 900 }}>{KARAKTERLER[cid].adı}</div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        <button className="btn" onClick={() => setView('CREATE_ROOM')}>Yeni Oda Başlat</button>
+                        <button className="btn btn-second" onClick={() => setView('BROWSE_ROOMS')}>Odaları Listele</button>
+                    </div></div></div>
+            );
+
+            if (view === 'CREATE_ROOM') return (
+                <div className="game-app"><div className="lobby-overlay"><div className="lobby-box">
+                    <h2>Savaş Odası Kur</h2>
+                    <input id="rn" className="input-std" placeholder="Oda İsmi" />
+                    <input id="rp" className="input-std" placeholder="Giriş Şifresi (Yoksa boş bırak)" />
+                    <button className="btn" onClick={() => createRoom(document.getElementById('rn').value, document.getElementById('rp').value)}>Odayı Aç</button>
+                    <button className="btn btn-second" onClick={() => setView('MAIN_MENU')}>Vazgeç</button>
+                </div></div></div>
+            );
+
+            if (view === 'BROWSE_ROOMS') return (
+                <div className="game-app">
+                    {passwordModal && <PasswordModal />}
+                    <div className="lobby-overlay"><div className="lobby-box">
+                        <h2>Aktif Savaşlar</h2>
+                        <div style={{ maxHeight: 300, overflowY: 'auto', margin: '20px 0' }}>
+                            {Object.values(rooms).filter(r => r.status !== 'GAMEOVER' && r.players && Object.keys(r.players).length > 0).length === 0
+                                ? <p style={{ opacity: 0.4 }}>Şu an aktif savaş yok...</p>
+                                : Object.values(rooms).filter(r => r.status !== 'GAMEOVER' && r.players && Object.keys(r.players).length > 0).map(r => (
+                                    <div key={r.id} className="room-list-item" onClick={() => joinRoom(r.id)}>
+                                        <div><b>{r.name}</b><br /><small>{Object.keys(r.players || {}).length} Oyuncu</small></div>
+                                        <div style={{ color: 'gold', fontWeight: 900 }}>GİRİŞ</div>
+                                    </div>
+                                ))}
+                        </div>
+                        <button className="btn btn-second" onClick={() => setView('MAIN_MENU')}>Geri Dön</button>
+                    </div></div></div>
+            );
+
+            if (!roomData) return <div className="lobby-overlay"><div className="lobby-box"><h2 className="blink-text">SAVAŞA KATILINIYOR...</h2></div></div>;
+
+            if (roomData.status === 'GAMEOVER') return (
+                <div className="winner-overlay">
+                    <div style={{ fontSize: '5rem' }}>🏆</div>
+                    <div style={{ color: 'gold', fontSize: 'clamp(2rem, 8vw, 4rem)', fontWeight: 900, animation: 'winnerPulse 1.5s ease-in-out infinite' }}>
+                        {roomData.winner}
+                    </div>
+                    <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '1rem', letterSpacing: 3 }}>KAZANDI!</div>
+                    <button className="btn" style={{ maxWidth: 300, marginTop: 20 }} onClick={() => {
+                        firebase.remove(firebase.ref(firebase.db, `${REPO_ROOMS}/${currentRoomId}`));
+                        setCurrentRoomId(null); setRoomData(null); setView('MAIN_MENU');
+                    }}>Ana Menüye Dön</button>
+                </div>
+            );
+
+            if (view === 'ROOM_LOBBY') return (
+                <div className="game-app"><div className="lobby-overlay"><div className="lobby-box">
+                    <h2 style={{ color: 'gold', fontSize: '2rem' }}>{roomData.name}</h2>
+                    <div className="lobby-players">
+                        {Object.values(roomData.players).map(p => (
+                            <div key={p.id} className="player-badge">
+                                <img src={p.photoUrl} /> <span>{p.name} {p.id === roomData.hostId ? "👑" : ""}</span>
+                            </div>
+                        ))}
+                    </div>
+                    <div style={{ fontSize: '0.7rem', color: '#666', margin: '20px 0 10px 0' }}>DİĞER KARAKTERLERE GÖZ AT:</div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 30 }}>
+                        {Object.keys(KARAKTERLER).map(cid => (
+                            <div key={cid} onClick={() => selectChar(cid)}
+                                style={{ padding: 12, borderRadius: 20, background: myChar === cid ? 'rgba(255,215,0,0.1)' : '#000', border: myChar === cid ? '2px solid gold' : '1px solid #333', cursor: 'pointer' }}>
+                                <img src={KARAKTERLER[cid].logo} style={{ width: 40, height: 40, borderRadius: '50%' }} />
+                                <div style={{ fontSize: '0.6rem', marginTop: 6, fontWeight: 900 }}>{KARAKTERLER[cid].adı}</div>
+                            </div>
+                        ))}
+                    </div>
+                    {roomData.hostId === myId ? <button className="btn" onClick={startGame}>TÜMÜ HAZIR - BAŞLAT</button> : <div className="blink-text" style={{ color: 'gold' }}>HOŞT SAVAŞI BAŞLATIYOR...</div>}
+                </div></div></div>
+            );
+
+            const me = roomData.players?.[myId];
+            return (
+                <div className="game-app">
+                    <div className="play-area">
+                        <div className="table-center-text">DUMBUK</div>
+                        <div className="the-table"></div>
+                        {roomData.turnPhase === 'PICKING' && (
+                            <div style={{
+                                position: 'absolute', top: '50%', left: '50%',
+                                transform: 'translate(-50%, -50%)',
+                                fontSize: 'clamp(4rem, 12vw, 8rem)',
+                                fontWeight: 900,
+                                color: roomData.pickTimer <= 5 ? '#ff4757' : 'rgba(255,215,0,0.8)',
+                                textShadow: roomData.pickTimer <= 5 ? '0 0 60px rgba(255,71,87,0.9)' : '0 0 40px rgba(255,215,0,0.4)',
+                                pointerEvents: 'none', zIndex: 50,
+                                transition: 'color 0.3s, text-shadow 0.3s',
+                                animation: roomData.pickTimer <= 5 ? 'timerPulse 0.5s ease-in-out infinite' : 'none',
+                                userSelect: 'none'
+                            }}>{roomData.pickTimer}</div>
+                        )}
+                        {me?.isStunned && roomData.turnPhase === 'PICKING' && (
+                            <div className="stunned-overlay-text">SERSEMLEDİN! KART OYNAYAMAZSIN.</div>
+                        )}
+                        <div className="players-circle">
+                            {roomData.roundOrder?.map((pid, idx) => {
+                                const p = pSnapshot?.[pid] || roomData.players[pid]; if (!p) return null;
+                                const v = vfx[pid]; const ang = (idx / roomData.roundOrder.length) * Math.PI * 2 - Math.PI / 2;
+                                const card = roomData.table?.[pid]; const isRev = revealActions[currentRevealIdx]?.pid === pid;
+                                const isSeen = isRev || revealActions.some(a => a.pid === pid && a.type === 'REVEAL' && revealActions.indexOf(a) < currentRevealIdx);
+                                return (
+                                    <React.Fragment key={pid}>
+                                        {card && (() => {
+                                            const CICONS = { 'SALDIRI': '⚔️', 'KALKAN': '🛡️', 'IYILESME': '💚', 'TUZAK': '🪤' };
+                                            const CCOLORS = { 'SALDIRI': '#FF4500', 'KALKAN': '#4169E1', 'IYILESME': '#00CC66', 'TUZAK': '#9B59B6' };
+                                            const pc = CCOLORS[card.type] || '#FFD700';
+                                            return (
+                                                <div className={`played-card ${isRev ? 'active-reveal' : ''}`}
+                                                    style={{ left: `calc(50% + ${Math.cos(ang) * 28}%)`, top: `calc(50% + ${Math.sin(ang) * 18}%)`, transform: 'translate(-50%, -50%)', opacity: isSeen ? 1 : 0.45, zIndex: isRev ? 150 : 10, '--pc-color': pc }}>
+                                                    {isSeen ? (
+                                                        <div className="played-card-inner">
+                                                            <div className="played-card-icon">{CICONS[card.type]}</div>
+                                                            <div className="played-card-name">{card.adı}</div>
+                                                            <div className="played-card-val">{card.deger}</div>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="locked-card-icon">🔒</div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })()}
+                                        <div className={`player-spot ${p.isDead ? 'player-dead' : ''} ${p.isStunned ? 'player-stunned' : ''} ${isRev ? 'active-reveal' : ''} ${v?.type === 'Dmg' ? 'spot-dmg' : ''} ${v?.type === 'Heal' ? 'spot-heal' : ''}`} style={{ left: `calc(50% + ${Math.cos(ang) * 45}%)`, top: `calc(50% + ${Math.sin(ang) * 35}%)` }}>
+                                            <div className="status-icons">
+                                                {p.stunDuration > 0 && <div className="status-ico">🚫 {p.stunDuration}</div>}
+                                                {p.poisonTurns > 0 && <div className="status-ico">🤢 {p.poisonTurns}</div>}
+                                                {p.burnTurns > 0 && <div className="status-ico">🔥 {p.burnTurns}</div>}
+                                                {p.hasRebirth && <div className="status-ico">✨</div>}
+                                                {p.preventDeath && <div className="status-ico">🛡️</div>}
+                                            </div>
+                                            {v && <div className="floating-text" style={{ color: v.type === 'Dmg' ? '#ff4757' : '#2ed573', fontSize: v.type === 'Dmg' ? '3rem' : '2.4rem' }}>{v.type === 'Dmg' ? '💥-' : '💚+'}{v.val}</div>}
+                                            <div className="profile-pic"><img src={p.photoUrl} /></div>
+                                            <div style={{ fontWeight: 900, fontSize: '0.75rem', color: p.isDead ? '#444' : '#fff' }}>{p.name}</div>
+                                            <div className="hp-bar"><div className="hp-fill" style={{ width: `${p.hp}%` }} /><div className="shield-fill" style={{ width: `${p.shield}%` }} /></div>
+                                            <div className="hp-numbers">
+                                                <span style={{ color: '#ff6b81' }}>❤️{p.fakeHp ?? p.hp}</span>
+                                                {p.shield > 0 && <span style={{ color: '#00BFFF' }}>🛡️{p.shield}</span>}
+                                            </div>
+                                        </div>
+                                    </React.Fragment>
+                                );
+                            })}
+                        </div>
+                    </div>
+                    <div className="hand-container">
+                        {me?.isDead ? (
+                            <div style={{ color: '#555', fontWeight: 900, letterSpacing: 2, fontSize: '0.85rem' }}>☠️ SADECE İZLİYORSUN</div>
+                        ) : (
+                            <div className="hand-inner">
+                                {me?.hand?.map((c, i) => {
+                                    const ICONS = { 'SALDIRI': '⚔️', 'KALKAN': '🛡️', 'IYILESME': '💚', 'TUZAK': '🪤' };
+                                    const RGB = { 'SALDIRI': '255,69,0', 'KALKAN': '65,105,225', 'IYILESME': '0,204,102', 'TUZAK': '155,89,182' };
+                                    const isPlayed = !!roomData.table?.[myId];
+                                    return (
+                                        <div key={c.id + i} className={`action-card ${isPlayed ? 'disabled' : ''}`}
+                                            style={{ '--type-color': c.color, '--type-rgb': RGB[c.type] }} onClick={() => playCard(c)}>
+                                            <div className="card-inner">
+                                                <div className="card-type-icon">{ICONS[c.type]}</div>
+                                                <div className="card-type-label">{c.type}</div>
+                                                <div className="card-name" style={{ filter: me.isBlinded ? 'blur(8px)' : 'none' }}>{c.adı}</div>
+                                                <div className="card-desc" style={{ filter: me.isBlinded ? 'blur(8px)' : 'none' }}>{c.desc}</div>
+                                                <div className="card-val" style={{ filter: me.isBlinded ? 'blur(8px)' : 'none' }}>{c.deger}</div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        function mountApp() {
+            console.log("React mounting...");
+            ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+        }
+
+        // Firebase-ready event might fire before Babel finishes transforming this script.
+        // So we check the flag immediately, and also listen for the event as fallback.
+        if (window.__firebaseReady) {
+            mountApp();
+        } else {
+            window.addEventListener('firebase-ready', mountApp);
+        }
+    </script>
+</body>
+
+</html>
